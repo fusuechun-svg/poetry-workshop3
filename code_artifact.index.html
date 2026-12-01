@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>現代詩創作練習互動程式｜詞彙磁貼拼詩工坊</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF8F5',
+            paperDark: '#F2EEE8',
+            ink: '#2C2C2C',
+            inkMuted: '#6B665F',
+            sage: '#7A918D',
+            sageDark: '#5E7470',
+            sageLight: '#E8EFEA',
+            lotus: '#C59B9B',
+            lotusDark: '#A87D7D',
+            lotusLight: '#F6ECEC',
+            borderWarm: '#E3DDD3'
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'Songti TC', 'PMingLiU', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif']
+          },
+          boxShadow: {
+            paper: '0 8px 30px -6px rgba(44, 44, 44, 0.06), 0 2px 6px -1px rgba(44, 44, 44, 0.03)',
+            tile: '0 2px 5px rgba(44, 44, 44, 0.07)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #2C2C2C;
+      font-family: 'Noto Serif TC', serif;
+      background-image: radial-gradient(#E3DDD3 0.6px, transparent 0.6px);
+      background-size: 24px 24px;
+    }
+
+    /* 自訂捲軸質感 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2EEE8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C8C0B4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7A918D;
+    }
+
+    /* 詩稿橫線格紋質感 */
+    .manuscript-paper {
+      background-color: #FFFDFB;
+      background-image: linear-gradient(to bottom, transparent 47px, #EFECE6 48px);
+      background-size: 100% 48px;
+    }
+
+    /* 磁貼拖曳與過渡效果 */
+    .poem-tile {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      user-select: none;
+    }
+    .poem-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 12px rgba(44, 44, 44, 0.1);
+    }
+    .poem-tile.dragging {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+    .drop-target-active {
+      border-color: #7A918D !important;
+      background-color: rgba(122, 145, 141, 0.08) !important;
+    }
+
+    /* 列印專用樣式 */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-postcard, #printable-postcard * {
+        visibility: visible;
+      }
+      #printable-postcard {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 1px solid #D5CEC2 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-lotusLight selection:text-ink">
+
+  <!-- 全域提示訊息 Toast -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-borderWarm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌與標題 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sage text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wider text-ink">現代詩創作練習互動程式</h1>
+          <p class="text-xs text-inkMuted font-sans tracking-wide">意象拼貼・詞彙重組・留白詩學工坊</p>
+        </div>
+      </div>
+
+      <!-- 模式切換分頁 -->
+      <nav class="flex items-center bg-paperDark p-1 rounded-xl border border-borderWarm">
+        <button id="tab-student" onclick="switchMode('student')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white text-ink shadow-sm">
+          <span>✒️ 學生創作室</span>
+        </button>
+        <button id="tab-teacher" onclick="switchMode('teacher')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-inkMuted hover:text-ink">
+          <span>📚 教師後台</span>
+        </button>
+        <button id="tab-gallery" onclick="switchMode('gallery')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-inkMuted hover:text-ink">
+          <span>🖼️ 課堂詩展</span>
+          <span id="gallery-count-badge" class="text-xs font-sans bg-lotusLight text-lotusDark px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== 1. 學生創作室模式 ==================== -->
+    <section id="view-student" class="space-y-6">
+      
+      <!-- 步驟一：身分與詞彙庫配對卡片 -->
+      <div class="bg-white/90 rounded-2xl border border-borderWarm shadow-paper p-5 sm:p-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-sans font-medium text-inkMuted mb-1.5">學生姓名 / 學號（支援自動配對）</label>
+              <input id="student-name-input" type="text" placeholder="例如：林默娘 或 10105" oninput="handleStudentIdentityInput()" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-borderWarm text-sm focus:outline-none focus:border-sage transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-sans font-medium text-inkMuted mb-1.5">選擇所屬組別 / 詞彙庫</label>
+              <select id="student-group-select" onchange="handleGroupSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-borderWarm text-sm focus:outline-none focus:border-sage transition">
+                <!-- 由 JS 動態渲染 -->
+              </select>
+            </div>
+            <div class="flex items-end gap-2">
+              <button onclick="unlockPack()" class="w-full py-2.5 px-4 rounded-xl bg-sage hover:bg-sageDark text-white text-sm font-medium transition shadow-sm flex items-center justify-center gap-2">
+                <span>解鎖詞彙資訊包</span>
+              </button>
+              <button onclick="openImportModal()" title="貼上老師提供的課堂分享碼" class="py-2.5 px-3 rounded-xl bg-paperDark hover:bg-borderWarm/60 text-ink text-sm border border-borderWarm transition shrink-0 font-sans">
+                📥 分享碼
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自動配對提示列 -->
+        <div id="student-match-banner" class="mt-3 text-xs font-sans text-sageDark bg-sageLight/70 px-3.5 py-2 rounded-lg hidden"></div>
+      </div>
+
+      <!-- 詞彙庫資訊包（解鎖後展開） -->
+      <div id="info-pack-card" class="bg-gradient-to-br from-sageLight/70 via-white to-lotusLight/40 rounded-2xl border border-sage/30 shadow-paper p-5 sm:p-6 transition-all">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-sans font-semibold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-sage text-white" id="pack-badge">組別 A</span>
+              <h2 class="text-xl font-bold text-ink" id="pack-title">城市與雨夜</h2>
+            </div>
+            <p class="text-sm text-ink/85 leading-relaxed mt-2 max-w-4xl" id="pack-guide">
+              請觀察霓虹燈在積水中的倒影，試著將冰冷的建築與潮濕的情感交織，寫下屬於深夜行人的獨白。
+            </p>
+          </div>
+          <button onclick="toggleInfoPackBody()" id="toggle-pack-btn" class="text-xs font-sans text-inkMuted hover:text-ink px-3 py-1.5 rounded-lg bg-white/80 border border-borderWarm">
+            收合導引 ▲
+          </button>
+        </div>
+      </div>
+
+      <!-- 核心互動工作區：左側詞彙抽屜 + 右側新詩稿紙畫布 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- 左側：詞彙庫抽屜 & 補充自訂詞彙 (5 欄) -->
+        <div class="lg:col-span-5 space-y-5">
+          
+          <!-- 詞彙庫抽屜 -->
+          <div class="bg-white rounded-2xl border border-borderWarm shadow-paper p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-base font-bold text-ink flex items-center gap-2">
+                  <span>🗂️ 詞彙庫抽屜</span>
+                  <span id="available-word-count" class="text-xs font-sans font-normal text-inkMuted bg-paperDark px-2 py-0.5 rounded-full">0 詞</span>
+                </h3>
+                <p class="text-xs font-sans text-inkMuted mt-0.5">點擊詞彙加入詩稿，或直接拖曳至右側畫布</p>
+              </div>
+              <button onclick="resetCanvasWords()" class="text-xs font-sans text-lotusDark hover:underline">
+                全部歸還
+              </button>
+            </div>
+
+            <!-- 詞彙磁貼池 -->
+            <div id="word-drawer" class="min-h-[180px] max-h-[340px] overflow-y-auto p-3 rounded-xl bg-paper border border-borderWarm flex flex-wrap gap-2 content-start">
+              <!-- 由 JS 渲染未使用的詞彙磁貼 -->
+            </div>
+          </div>
+
+          <!-- 自由補充詞彙（嚴格限制 1 至 10 個） -->
+          <div class="bg-white rounded-2xl border border-borderWarm shadow-paper p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-base font-bold text-ink flex items-center gap-2">
+                <span>✍️ 補充自訂詞彙</span>
+              </h3>
+              <span id="custom-word-counter" class="text-xs font-sans font-semibold px-2.5 py-1 rounded-full bg-lotusLight text-lotusDark">
+                目前 0 / 10 個（需至少 1 個）
+              </span>
+            </div>
+            <p class="text-xs font-sans text-inkMuted mb-3 leading-relaxed">
+              可輸入連接詞（如：的、在、卻）、標點符號、動詞或個人意象詞彙，使詩句流暢完整。
+            </p>
+
+            <form onsubmit="addCustomWord(event)" class="flex gap-2">
+              <input id="custom-word-input" type="text" maxlength="16" placeholder="輸入自訂詞彙或標點（最多16字）" class="flex-1 px-3.5 py-2.5 rounded-xl bg-paper border border-borderWarm text-sm focus:outline-none focus:border-lotus transition" />
+              <button id="add-custom-word-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-lotus hover:bg-lotusDark disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium transition shrink-0">
+                ＋加入
+              </button>
+            </form>
+
+            <!-- 常用標點與虛詞快捷按鈕 -->
+            <div class="mt-3 pt-3 border-t border-borderWarm/60">
+              <span class="text-[11px] font-sans text-inkMuted block mb-1.5">快速點選常用虛詞與標點（計入 1-10 個自訂額度）：</span>
+              <div class="flex flex-wrap gap-1.5" id="quick-connectors">
+                <!-- 由 JS 產生 -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 右側：新詩稿紙／創作畫布 (7 欄) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-borderWarm shadow-paper p-5 sm:p-6">
+          
+          <!-- 詩作標題與作者資訊 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 pb-4 border-b border-borderWarm">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-sans text-inkMuted mb-1">詩作標題</label>
+              <input id="poem-title-input" type="text" placeholder="為這首現代詩取個名字⋯⋯" class="w-full px-3.5 py-2 rounded-xl bg-paper border border-borderWarm text-base font-bold text-ink focus:outline-none focus:border-sage" />
+            </div>
+            <div>
+              <label class="block text-xs font-sans text-inkMuted mb-1">署名作者</label>
+              <input id="poem-author-display" type="text" readonly placeholder="請於上方輸入姓名" class="w-full px-3.5 py-2 rounded-xl bg-paperDark/60 border border-borderWarm text-sm text-inkMuted cursor-default" />
+            </div>
+          </div>
+
+          <!-- 排版工具列 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <button onclick="insertLineBreak()" class="px-3.5 py-1.5 rounded-lg bg-sageLight hover:bg-sage text-sageDark hover:text-white text-xs font-sans font-medium border border-sage/30 transition flex items-center gap-1.5">
+                <span>↵ 插入換行（分節 / 斷句）</span>
+              </button>
+              <button onclick="clearCanvasOnly()" class="px-3 py-1.5 rounded-lg bg-paperDark hover:bg-borderWarm/70 text-inkMuted text-xs font-sans transition">
+                清空畫布
+              </button>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-sans text-inkMuted">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-paper border border-borderWarm inline-block"></i> 原詞庫</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-lotusLight border border-lotus inline-block"></i> 自訂補充詞</span>
+            </div>
+          </div>
+
+          <!-- 新詩稿紙／磁貼排列畫布 -->
+          <div id="poem-canvas"
+               ondragover="handleCanvasDragOver(event)"
+               ondrop="handleCanvasDrop(event)"
+               class="manuscript-paper min-h-[340px] p-4 sm:p-5 rounded-xl border-2 border-dashed border-borderWarm transition-colors flex flex-wrap items-center content-start gap-2 relative">
+            <!-- 初始空狀態提示 -->
+            <div id="canvas-empty-hint" class="w-full h-64 flex flex-col items-center justify-center text-center text-inkMuted pointer-events-none select-none">
+              <p class="text-base mb-1">紙頁尚留白，等待詩句落款</p>
+              <p class="text-xs font-sans">點擊或拖曳左側詞彙到此處排列，並使用「插入換行」營造詩的節奏</p>
+            </div>
+          </div>
+
+          <p class="text-[11px] font-sans text-inkMuted mt-2 flex items-center justify-between">
+            <span>💡 提示：拖曳畫布上的詞彙可調整順序；點擊畫布上的「×」或雙擊詞彙可將其移回詞庫。</span>
+          </p>
+
+          <!-- 創作理念短註 -->
+          <div class="mt-4 pt-4 border-t border-borderWarm">
+            <label class="block text-xs font-sans text-inkMuted mb-1">創作理念 / 意象短註（選填）</label>
+            <input id="poem-note-input" type="text" placeholder="簡短寫下你如何將詞彙轉化為這首詩的心情或意象連結⋯⋯" class="w-full px-3.5 py-2 rounded-xl bg-paper border border-borderWarm text-sm focus:outline-none focus:border-sage" />
+          </div>
+
+          <!-- 完成並預覽按鈕 -->
+          <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div id="validation-status" class="text-xs font-sans text-inkMuted">
+              檢核狀態：等待加入詞彙與至少 1 個自訂詞彙
+            </div>
+            <button onclick="completeAndPreviewPoem()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-ink hover:bg-sageDark text-white text-sm font-medium tracking-wider shadow-md transition flex items-center justify-center gap-2">
+              <span>✨ 完成並預覽詩作</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 教師後台模式 ==================== -->
+    <section id="view-teacher" class="hidden space-y-6">
+      
+      <!-- 頂部課堂分享碼同步工具列 -->
+      <div class="bg-white rounded-2xl border border-borderWarm shadow-paper p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-ink">課堂詞彙包與分組設定管理</h2>
+          <p class="text-xs font-sans text-inkMuted mt-1">所有修改會自動儲存於本機；可產生「課堂分享碼」投影或傳送給學生端一鍵匯入。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="generateShareCode()" class="px-4 py-2.5 rounded-xl bg-sage hover:bg-sageDark text-white text-sm font-sans font-medium shadow-sm transition flex items-center gap-1.5">
+            <span>📤 產生課堂分享碼</span>
+          </button>
+          <button onclick="openImportModal()" class="px-4 py-2.5 rounded-xl bg-paperDark hover:bg-borderWarm/70 text-ink text-sm font-sans font-medium border border-borderWarm transition flex items-center gap-1.5">
+            <span>📥 載入分享碼</span>
+          </button>
+          <button onclick="resetToDefaultPresets()" class="px-3.5 py-2.5 rounded-xl bg-lotusLight/70 hover:bg-lotusLight text-lotusDark text-xs font-sans font-medium transition">
+            還原預設 3 組範例
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側：詞彙庫組別管理 (7 欄) -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-2xl border border-borderWarm shadow-paper p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold text-ink">1. 詞彙庫組別設定</h3>
+              <button onclick="prepareNewGroupForm()" class="px-3.5 py-1.5 rounded-xl bg-sageLight hover:bg-sage text-sageDark hover:text-white text-xs font-sans font-medium transition">
+                ＋ 新增詞彙組別
+              </button>
+            </div>
+
+            <!-- 已建立的組別列表 -->
+            <div id="teacher-groups-list" class="space-y-3 mb-6">
+              <!-- 由 JS 渲染 -->
+            </div>
+
+            <!-- 新增 / 編輯詞彙庫表單 -->
+            <div id="group-editor-box" class="p-4 sm:p-5 rounded-xl bg-paper border border-borderWarm space-y-4">
+              <div class="flex items-center justify-between">
+                <h4 id="group-editor-heading" class="text-sm font-bold text-ink">新增詞彙庫組別</h4>
+                <button id="cancel-edit-group-btn" onclick="prepareNewGroupForm()" class="hidden text-xs font-sans text-inkMuted hover:text-ink">取消編輯</button>
+              </div>
+              <input type="hidden" id="edit-group-id" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-sans text-inkMuted mb-1">組別代碼</label>
+                  <input id="edit-group-code" type="text" placeholder="如：組別 D" class="w-full px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-sans text-inkMuted mb-1">主題名稱</label>
+                  <input id="edit-group-name" type="text" placeholder="如：海洋與燈塔" class="w-full px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-sans text-inkMuted mb-1">詞彙庫資訊包說明（創作引導與意象提示）</label>
+                <textarea id="edit-group-guide" rows="2" placeholder="輸入給這組學生的主題背景或寫作提示⋯⋯" class="w-full px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-sans text-inkMuted mb-1">
+                  批量輸入詞彙（支援以 <span class="font-semibold text-ink">頓號、逗號、空格或換行</span> 自動拆解成詞彙卡片）
+                </label>
+                <textarea id="edit-group-words" rows="4" placeholder="例如：潮汐、燈塔、鹽分、擱淺、無盡的藍、風帆、遠方、低語⋯⋯" class="w-full px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm font-serif"></textarea>
+              </div>
+
+              <div class="flex justify-end">
+                <button onclick="saveGroupForm()" class="px-5 py-2.5 rounded-xl bg-sage hover:bg-sageDark text-white text-sm font-medium shadow-sm transition">
+                  儲存詞彙庫組別
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：學生分組與配對管理 (5 欄) -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-2xl border border-borderWarm shadow-paper p-5 sm:p-6">
+            <h3 class="text-base font-bold text-ink mb-1">2. 學生分組與詞彙庫配對</h3>
+            <p class="text-xs font-sans text-inkMuted mb-4">將學生姓名或學號與特定組別綁定；學生在創作室輸入姓名時將自動配對該組詞彙包。</p>
+
+            <!-- 新增學生配對表單 -->
+            <form onsubmit="addStudentAssignment(event)" class="space-y-3 p-4 rounded-xl bg-paper border border-borderWarm mb-4">
+              <div>
+                <label class="block text-xs font-sans text-inkMuted mb-1">學生姓名 / 學號（支援批量：可用逗號或頓號一次輸入多位）</label>
+                <input id="assign-student-names" type="text" placeholder="例如：陳小美、王大明、10208" class="w-full px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm" />
+              </div>
+              <div class="flex gap-2">
+                <select id="assign-group-select" class="flex-1 px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm">
+                  <!-- 由 JS 渲染 -->
+                </select>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-lotus hover:bg-lotusDark text-white text-sm font-medium shrink-0 transition">
+                  配對加入
+                </button>
+              </div>
+            </form>
+
+            <!-- 已配對學生清單 -->
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-sans font-medium text-inkMuted">已建立之學生名單（<span id="student-roster-count">0</span> 人）</span>
+              <button onclick="clearStudentRoster()" class="text-xs font-sans text-lotusDark hover:underline">清空名單</button>
+            </div>
+            <div id="teacher-roster-list" class="max-h-[380px] overflow-y-auto space-y-2 pr-1">
+              <!-- 由 JS 渲染 -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 3. 課堂詩展（作品集） ==================== -->
+    <section id="view-gallery" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-borderWarm shadow-paper p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-ink">課堂現代詩作品集</h2>
+          <p class="text-xs font-sans text-inkMuted mt-1">收錄本機完成並儲存的所有學生詩作，點擊任意作品可開啟完整明信片檢視或列印。</p>
+        </div>
+        <button onclick="switchMode('student')" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-sans hover:bg-sageDark transition">
+          ＋ 返回創作新詩
+        </button>
+      </div>
+
+      <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- 由 JS 渲染作品卡片 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 彈窗 1：現代詩明信片 / 作品卡預覽 ==================== -->
+  <div id="postcard-modal" class="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-paper rounded-2xl max-w-2xl w-full p-5 sm:p-8 shadow-2xl border border-borderWarm relative my-8">
+      
+      <!-- 關閉按鈕 -->
+      <button onclick="closePostcardModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-paperDark hover:bg-borderWarm text-ink flex items-center justify-center font-sans text-sm">
+        ✕
+      </button>
+
+      <!-- 明信片本體（可匯出與列印區域） -->
+      <div id="printable-postcard" class="bg-[#FFFDF9] rounded-xl border border-[#DFD8CC] p-7 sm:p-10 shadow-sm relative overflow-hidden">
+        <!-- 裝飾角落線條 -->
+        <div class="absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-sage/40"></div>
+        <div class="absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-lotus/50"></div>
+
+        <!-- 頂部組別標籤與日期 -->
+        <div class="flex items-center justify-between text-xs font-sans text-inkMuted pb-4 mb-6 border-b border-borderWarm/80">
+          <span id="card-group-tag" class="px-2.5 py-0.5 rounded-full bg-sageLight text-sageDark font-medium">組別 A・城市與雨夜</span>
+          <span id="card-date">2026.11.28</span>
+        </div>
+
+        <!-- 詩名與作者 -->
+        <div class="mb-7">
+          <h2 id="card-poem-title" class="text-2xl sm:text-3xl font-bold text-ink tracking-widest mb-2">無題</h2>
+          <p class="text-sm text-inkMuted tracking-wider">文／<span id="card-poem-author" class="text-ink font-medium">匿名詩人</span></p>
+        </div>
+
+        <!-- 詩行正文 -->
+        <div id="card-poem-body" class="space-y-2.5 text-base sm:text-lg leading-loose text-ink tracking-wide min-h-[160px] mb-8">
+          <!-- 由 JS 渲染詩行 -->
+        </div>
+
+        <!-- 創作理念短註（若有） -->
+        <div id="card-poem-note-box" class="mb-6 p-3.5 rounded-lg bg-paper border-l-2 border-lotus text-xs text-inkMuted leading-relaxed hidden">
+          <span class="font-semibold text-ink">創作短註：</span><span id="card-poem-note"></span>
+        </div>
+
+        <!-- 底部統計標籤（原詞庫 vs 自訂詞彙） -->
+        <div class="pt-4 border-t border-borderWarm/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-sans text-inkMuted">
+          <div class="flex items-center gap-3">
+            <span>原詞庫選詞：<strong id="card-stat-base" class="text-sageDark">0</strong> 個</span>
+            <span>自訂補充詞：<strong id="card-stat-custom" class="text-lotusDark">0</strong> 個</span>
+          </div>
+          <span class="tracking-widest opacity-75">現代詩創作練習工坊</span>
+        </div>
+      </div>
+
+      <!-- 操作按鈕列 -->
+      <div class="mt-6 flex flex-wrap items-center justify-end gap-3 font-sans">
+        <button onclick="copyPoemPlainText()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-paperDark text-ink text-sm border border-borderWarm transition flex items-center gap-1.5">
+          <span>📋 複製純文字</span>
+        </button>
+        <button onclick="downloadPoemImage()" class="px-4 py-2.5 rounded-xl bg-lotus hover:bg-lotusDark text-white text-sm transition flex items-center gap-1.5 shadow-sm">
+          <span>🖼️ 下載詩作圖檔 (PNG)</span>
+        </button>
+        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-sage hover:bg-sageDark text-white text-sm transition flex items-center gap-1.5 shadow-sm">
+          <span>🖨️ 列印明信片</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：課堂分享碼匯出 / 匯入 ==================== -->
+  <div id="share-modal" class="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-borderWarm relative">
+      <button onclick="closeShareModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-paperDark text-ink flex items-center justify-center font-sans text-xs">✕</button>
+      <h3 id="share-modal-title" class="text-lg font-bold text-ink mb-1">課堂分享碼</h3>
+      <p id="share-modal-desc" class="text-xs font-sans text-inkMuted mb-4">請複製下方設定碼分享給學生，學生貼上後即可同步所有詞彙庫與分組名單。</p>
+      
+      <textarea id="share-code-textarea" rows="5" placeholder="在此貼上教師提供的課堂分享碼⋯⋯" class="w-full p-3 rounded-xl bg-paper border border-borderWarm text-xs font-mono text-ink focus:outline-none focus:border-sage"></textarea>
+      
+      <div class="mt-4 flex justify-end gap-2 font-sans">
+        <button onclick="closeShareModal()" class="px-4 py-2 rounded-xl bg-paperDark text-ink text-sm">關閉</button>
+        <button id="share-modal-action-btn" onclick="handleShareModalAction()" class="px-5 py-2 rounded-xl bg-sage hover:bg-sageDark text-white text-sm font-medium">
+          複製分享碼
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 用於無聲複製與匯出圖片的隱藏輔助元素 -->
+  <textarea id="hidden-copy-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none"></textarea>
+  <canvas id="export-canvas" class="hidden"></canvas>
+
+  <script>
+    /* ==========================================================================
+       1. 預設資料與狀態初始化
+       ========================================================================== */
+    const STORAGE_KEY_CONFIG = 'modern_poetry_workshop_config_v1';
+    const STORAGE_KEY_GALLERY = 'modern_poetry_workshop_gallery_v1';
+
+    // 內建 3 組現代詩意象詞彙庫範例
+    const DEFAULT_CONFIG = {
+      groups: [
+        {
+          id: 'group_a',
+          code: '組別 A',
+          name: '城市與雨夜',
+          guide: '觀察霓虹燈在柏油積水中的破碎倒影，試著將冰冷的鋼筋建築與潮濕的情感交織，寫下屬於深夜行人的獨白。',
+          words: [
+            '霓虹', '積水', '末班車', '玻璃窗', '潮濕', '倒影', '傘骨', '斑馬線',
+            '孤獨', '路燈', '微涼', '墜落', '城市', '呼吸', '沉默', '鐵軌', '便利商店', '霧氣'
+          ]
+        },
+        {
+          id: 'group_b',
+          code: '組別 B',
+          name: '山林與季節',
+          guide: '走入海拔漸高的霧林，傾聽松針與季風的對話。運用視覺與聽覺的通感，捕捉季節更迭時植物細微的姿態。',
+          words: [
+            '蕨類', '山嵐', '年輪', '苔蘚', '季風', '落葉', '溪澗', '日光',
+            '蔓延', '靜謐', '蟬鳴', '霜降', '泥土', '枝椏', '甦醒', '雲海', '露水', '稜線'
+          ]
+        },
+        {
+          id: 'group_c',
+          code: '組別 C',
+          name: '時間與記憶',
+          guide: '記憶像一張逐漸褪色的底片，某些細節格外清晰，某些輪廓已然模糊。試著用具體物件盛裝抽象的時間流動。',
+          words: [
+            '信箋', '鐘擺', '褪色', '塵埃', '背影', '沙漏', '舊照片', '皺摺',
+            '遺忘', '回聲', '黄昏', '鑰匙', '抽屜', '餘溫', '縫隙', '遠方', '季節', '折痕'
+          ]
+        }
+      ],
+      roster: [
+        { id: 'st_1', name: '林默娘', groupId: 'group_a' },
+        { id: 'st_2', name: '陳向陽', groupId: 'group_b' },
+        { id: 'st_3', name: '蘇晚晴', groupId: 'group_c' }
+      ]
+    };
+
+    const QUICK_CONNECTORS = ['的', '在', '卻', '而', '與', '像', '我們', '，', '。', '——', '？'];
+
+    // 應用程式運行狀態
+    let appConfig = loadConfig();
+    let savedPoems = loadGallery();
+    let currentGroupId = appConfig.groups[0]?.id || '';
+    let canvasTokens = []; // { uid, text, type: 'base' | 'custom' | 'break' }
+    let draggedTokenUid = null;
+    let shareModalMode = 'export'; // 'export' | 'import'
+    let activePreviewPoem = null;
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('讀取設定失敗，使用預設值', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(appConfig));
+      } catch (e) {
+        showToast('儲存設定時發生錯誤', 'error');
+      }
+    }
+
+    function loadGallery() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_GALLERY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveGallery() {
+      try {
+        localStorage.setItem(STORAGE_KEY_GALLERY, JSON.stringify(savedPoems));
+        updateGalleryBadge();
+      } catch (e) {
+        showToast('儲存作品集失敗', 'error');
+      }
+    }
+
+    /* ==========================================================================
+       2. 通用 UI 與提示通知
+       ========================================================================== */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-ink text-white border-ink',
+        success: 'bg-sageDark text-white border-sage',
+        warning: 'bg-lotusDark text-white border-lotus',
+        error: 'bg-red-800 text-white border-red-900'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-sans flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function generateUid() {
+      return 'tok_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function switchMode(mode) {
+      const views = ['student', 'teacher', 'gallery'];
+      views.forEach(v => {
+        const viewEl = document.getElementById(`view-${v}`);
+        const tabEl = document.getElementById(`tab-${v}`);
+        if (v === mode) {
+          viewEl.classList.remove('hidden');
+          tabEl.classList.add('bg-white', 'text-ink', 'shadow-sm');
+          tabEl.classList.remove('text-inkMuted');
+        } else {
+          viewEl.classList.add('hidden');
+          tabEl.classList.remove('bg-white', 'text-ink', 'shadow-sm');
+          tabEl.classList.add('text-inkMuted');
+        }
+      });
+
+      if (mode === 'teacher') {
+        renderTeacherGroups();
+        renderTeacherRoster();
+      } else if (mode === 'gallery') {
+        renderGallery();
+      } else if (mode === 'student') {
+        syncStudentGroupDropdown();
+        renderStudentWorkspace();
+      }
+    }
+
+    /* ==========================================================================
+       3. 學生創作室邏輯：身分配對與資訊包
+       ========================================================================== */
+    function syncStudentGroupDropdown() {
+      const select = document.getElementById('student-group-select');
+      const prevVal = select.value || currentGroupId;
+      select.innerHTML = appConfig.groups.map(g =>
+        `<option value="${escapeHtml(g.id)}">${escapeHtml(g.code)}：${escapeHtml(g.name)}（${g.words.length} 詞）</option>`
+      ).join('');
+
+      if (appConfig.groups.some(g => g.id === prevVal)) {
+        select.value = prevVal;
+        currentGroupId = prevVal;
+      } else if (appConfig.groups.length > 0) {
+        currentGroupId = appConfig.groups[0].id;
+        select.value = currentGroupId;
+      }
+    }
+
+    function handleStudentIdentityInput() {
+      const nameVal = document.getElementById('student-name-input').value.trim();
+      document.getElementById('poem-author-display').value = nameVal;
+
+      const banner = document.getElementById('student-match-banner');
+      if (!nameVal) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      // 檢查教師名單是否有配對
+      const matched = appConfig.roster.find(r => r.name.toLowerCase() === nameVal.toLowerCase());
+      if (matched) {
+        const grp = appConfig.groups.find(g => g.id === matched.groupId);
+        if (grp) {
+          banner.textContent = `✓ 已為「${matched.name}」自動配對專屬詞彙庫：【${grp.code}・${grp.name}】`;
+          banner.classList.remove('hidden');
+          if (currentGroupId !== grp.id) {
+            document.getElementById('student-group-select').value = grp.id;
+            switchStudentGroup(grp.id, true);
+          }
+          return;
+        }
+      }
+      banner.textContent = `歡迎「${nameVal}」，請確認右側所屬組別後點擊「解鎖詞彙資訊包」。`;
+      banner.classList.remove('hidden');
+    }
+
+    function handleGroupSelectChange() {
+      const selectedId = document.getElementById('student-group-select').value;
+      switchStudentGroup(selectedId, false);
+    }
+
+    function switchStudentGroup(newGroupId, silent = false) {
+      if (newGroupId === currentGroupId) return;
+      currentGroupId = newGroupId;
+      // 切換組別時保留自訂詞與換行，移除舊組別的原詞庫磁貼
+      canvasTokens = canvasTokens.filter(t => t.type !== 'base');
+      renderStudentWorkspace();
+      if (!silent) {
+        const grp = getCurrentGroup();
+        if (grp) showToast(`已切換至「${grp.code}：${grp.name}」詞彙包`, 'info');
+      }
+    }
+
+    function unlockPack() {
+      const selectedId = document.getElementById('student-group-select').value;
+      currentGroupId = selectedId;
+      renderStudentWorkspace();
+      const infoCard = document.getElementById('info-pack-card');
+      infoCard.classList.remove('hidden');
+      const grp = getCurrentGroup();
+      if (grp) {
+        showToast(`已開啟【${grp.code}・${grp.name}】詞彙資訊包！`, 'success');
+      }
+    }
+
+    function toggleInfoPackBody() {
+      const guideEl = document.getElementById('pack-guide');
+      const btn = document.getElementById('toggle-pack-btn');
+      if (guideEl.classList.contains('hidden')) {
+        guideEl.classList.remove('hidden');
+        btn.textContent = '收合導引 ▲';
+      } else {
+        guideEl.classList.add('hidden');
+        btn.textContent = '展開導引 ▼';
+      }
+    }
+
+    function getCurrentGroup() {
+      return appConfig.groups.find(g => g.id === currentGroupId) || appConfig.groups[0];
+    }
+
+    /* ==========================================================================
+       4. 磁貼拼詩畫布 & 1~10 個自訂詞彙核心互動
+       ========================================================================== */
+    function renderQuickConnectors() {
+      const container = document.getElementById('quick-connectors');
+      container.innerHTML = QUICK_CONNECTORS.map(char => `
+        <button type="button" onclick="quickAddConnector('${escapeHtml(char)}')"
+          class="px-2.5 py-1 rounded-lg bg-paper hover:bg-lotusLight border border-borderWarm hover:border-lotus text-xs text-ink transition">
+          ${escapeHtml(char)}
+        </button>
+      `).join('');
+    }
+
+    function renderStudentWorkspace() {
+      const grp = getCurrentGroup();
+      if (!grp) return;
+
+      // 更新資訊包卡片
+      document.getElementById('pack-badge').textContent = grp.code;
+      document.getElementById('pack-title').textContent = grp.name;
+      document.getElementById('pack-guide').textContent = grp.guide || '請自由組合下方詞彙，創作出屬於你的現代詩。';
+
+      // 計算畫布上已使用的原詞庫詞彙數量（支援同名詞彙若詞庫只有一個則隱藏）
+      const usedBaseCounts = {};
+      canvasTokens.filter(t => t.type === 'base').forEach(t => {
+        usedBaseCounts[t.text] = (usedBaseCounts[t.text] || 0) + 1;
+      });
+
+      const availableWords = [];
+      const tempTracker = { ...usedBaseCounts };
+      grp.words.forEach(word => {
+        if (tempTracker[word] && tempTracker[word] > 0) {
+          tempTracker[word]--;
+        } else {
+          availableWords.push(word);
+        }
+      });
+
+      document.getElementById('available-word-count').textContent = `${availableWords.length} / ${grp.words.length} 詞`;
+
+      // 渲染詞彙庫抽屜
+      const drawer = document.getElementById('word-drawer');
+      if (availableWords.length === 0) {
+        drawer.innerHTML = `<p class="text-xs font-sans text-inkMuted w-full text-center py-8">本組詞彙已全數移入右側詩稿畫布中 ✨</p>`;
+      } else {
+        drawer.innerHTML = availableWords.map(word => `
+          <button type="button"
+            draggable="true"
+            ondragstart="handleDrawerDragStart(event, '${escapeHtml(word)}')"
+            onclick="addBaseWordToCanvas('${escapeHtml(word)}')"
+            class="poem-tile px-3.5 py-2 rounded-xl bg-white hover:bg-sageLight/60 border border-borderWarm hover:border-sage text-sm text-ink shadow-tile cursor-grab active:cursor-grabbing">
+            ${escapeHtml(word)}
+          </button>
+        `).join('');
+      }
+
+      // 渲染右側詩稿畫布
+      renderPoemCanvas();
+      updateCustomWordCounterAndValidation();
+    }
+
+    function renderPoemCanvas() {
+      const canvas = document.getElementById('poem-canvas');
+      const emptyHint = document.getElementById('canvas-empty-hint');
+
+      if (canvasTokens.length === 0) {
+        canvas.innerHTML = '';
+        canvas.appendChild(emptyHint);
+        emptyHint.classList.remove('hidden');
+        return;
+      }
+
+      canvas.innerHTML = canvasTokens.map((token, index) => {
+        if (token.type === 'break') {
+          return `
+            <div draggable="true"
+                 data-uid="${token.uid}"
+                 ondragstart="handleCanvasTokenDragStart(event, '${token.uid}')"
+                 ondragover="handleTokenDragOver(event)"
+                 ondrop="handleTokenDrop(event, '${token.uid}')"
+                 class="w-full flex items-center gap-2 my-1 group select-none cursor-grab">
+              <div class="flex-1 border-b border-dashed border-sage/40"></div>
+              <span class="text-[11px] font-sans text-sageDark bg-sageLight/80 px-2 py-0.5 rounded-md flex items-center gap-1.5">
+                ↵ 換行
+                <button type="button" onclick="removeTokenFromCanvas('${token.uid}')" class="hover:text-red-700 font-bold ml-0.5" title="刪除此換行">×</button>
+              </span>
+              <div class="flex-1 border-b border-dashed border-sage/40"></div>
+            </div>
+          `;
+        }
+
+        const isCustom = token.type === 'custom';
+        const tileStyle = isCustom
+          ? 'bg-lotusLight/90 border-lotus text-ink ring-1 ring-lotus/20'
+          : 'bg-paper border-borderWarm text-ink';
+
+        return `
+          <div draggable="true"
+               data-uid="${token.uid}"
+               ondragstart="handleCanvasTokenDragStart(event, '${token.uid}')"
+               ondragover="handleTokenDragOver(event)"
+               ondrop="handleTokenDrop(event, '${token.uid}')"
+               ondblclick="removeTokenFromCanvas('${token.uid}')"
+               title="${isCustom ? '學生自訂補充詞（雙擊或點 × 移除）' : '原詞庫磁貼（雙擊或點 × 移回詞庫）'}"
+               class="poem-tile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border shadow-tile cursor-grab active:cursor-grabbing ${tileStyle}">
+            ${isCustom ? '<span class="w-1.5 h-1.5 rounded-full bg-lotusDark" title="自訂詞"></span>' : ''}
+            <span class="text-sm sm:text-base tracking-wide">${escapeHtml(token.text)}</span>
+            <button type="button" onclick="removeTokenFromCanvas('${token.uid}')" class="text-xs font-sans text-inkMuted hover:text-red-700 ml-0.5 leading-none px-0.5">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addBaseWordToCanvas(word) {
+      canvasTokens.push({
+        uid: generateUid(),
+        text: word,
+        type: 'base'
+      });
+      renderStudentWorkspace();
+    }
+
+    function addCustomWord(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('custom-word-input');
+      const word = input.value.trim();
+      if (!word) return;
+
+      const customCount = canvasTokens.filter(t => t.type === 'custom').length;
+      if (customCount >= 10) {
+        showToast('自訂補充詞彙已達上限（最多 10 個），請先刪除部分自訂詞再新增。', 'warning');
+        return;
+      }
+
+      canvasTokens.push({
+        uid: generateUid(),
+        text: word,
+        type: 'custom'
+      });
+      input.value = '';
+      renderStudentWorkspace();
+    }
+
+    function quickAddConnector(char) {
+      const customCount = canvasTokens.filter(t => t.type === 'custom').length;
+      if (customCount >= 10) {
+        showToast('自訂補充詞彙已達上限（最多 10 個）！', 'warning');
+        return;
+      }
+      canvasTokens.push({
+        uid: generateUid(),
+        text: char,
+        type: 'custom'
+      });
+      renderStudentWorkspace();
+    }
+
+    function insertLineBreak() {
+      canvasTokens.push({
+        uid: generateUid(),
+        text: '\n',
+        type: 'break'
+      });
+      renderStudentWorkspace();
+    }
+
+    function removeTokenFromCanvas(uid) {
+      canvasTokens = canvasTokens.filter(t => t.uid !== uid);
+      renderStudentWorkspace();
+    }
+
+    function resetCanvasWords() {
+      canvasTokens = canvasTokens.filter(t => t.type !== 'base');
+      renderStudentWorkspace();
+      showToast('已將所有原詞庫磁貼歸還至抽屜', 'info');
+    }
+
+    function clearCanvasOnly() {
+      if (canvasTokens.length === 0) return;
+      canvasTokens = [];
+      renderStudentWorkspace();
+      showToast('已清空創作畫布', 'info');
+    }
+
+    function updateCustomWordCounterAndValidation() {
+      const customCount = canvasTokens.filter(t => t.type === 'custom').length;
+      const baseCount = canvasTokens.filter(t => t.type === 'base').length;
+      const counterEl = document.getElementById('custom-word-counter');
+      const addBtn = document.getElementById('add-custom-word-btn');
+      const inputEl = document.getElementById('custom-word-input');
+      const statusEl = document.getElementById('validation-status');
+
+      if (customCount === 0) {
+        counterEl.textContent = `目前 0 / 10 個（需至少 1 個）`;
+        counterEl.className = 'text-xs font-sans font-semibold px-2.5 py-1 rounded-full bg-lotusLight text-lotusDark';
+      } else if (customCount >= 10) {
+        counterEl.textContent = `目前 10 / 10 個（已達上限）`;
+        counterEl.className = 'text-xs font-sans font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900';
+      } else {
+        counterEl.textContent = `目前 ${customCount} / 10 個（符合規範）`;
+        counterEl.className = 'text-xs font-sans font-semibold px-2.5 py-1 rounded-full bg-sageLight text-sageDark';
+      }
+
+      // 達 10 個時鎖定新增按鈕
+      const isMaxed = customCount >= 10;
+      addBtn.disabled = isMaxed;
+      inputEl.disabled = isMaxed;
+      inputEl.placeholder = isMaxed ? '已達 10 個自訂詞上限' : '輸入自訂詞彙或標點（最多16字）';
+
+      // 更新底部檢核提示
+      if (baseCount === 0 && customCount === 0) {
+        statusEl.innerHTML = '檢核狀態：<span class="text-inkMuted">畫布尚無詞彙</span>';
+      } else if (customCount < 1) {
+        statusEl.innerHTML = '檢核狀態：<span class="text-lotusDark font-medium">尚需補充至少 1 個自訂詞彙</span>';
+      } else {
+        statusEl.innerHTML = `檢核狀態：<span class="text-sageDark font-medium">✓ 已選 ${baseCount} 個原詞庫 + ${customCount} 個自訂詞，可完成預覽</span>`;
+      }
+    }
+
+    /* ==========================================================================
+       5. 拖曳排序處理 (Drag & Drop)
+       ========================================================================== */
+    let draggedDrawerWord = null;
+
+    function handleDrawerDragStart(e, word) {
+      draggedDrawerWord = word;
+      draggedTokenUid = null;
+      e.dataTransfer.effectAllowed = 'copy';
+      e.dataTransfer.setData('text/plain', word);
+    }
+
+    function handleCanvasTokenDragStart(e, uid) {
+      draggedTokenUid = uid;
+      draggedDrawerWord = null;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', uid);
+    }
+
+    function handleCanvasDragOver(e) {
+      e.preventDefault();
+      document.getElementById('poem-canvas').classList.add('drop-target-active');
+    }
+
+    function handleTokenDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    function handleTokenDrop(e, targetUid) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('poem-canvas').classList.remove('drop-target-active');
+
+      const targetIndex = canvasTokens.findIndex(t => t.uid === targetUid);
+      if (targetIndex === -1) return;
+
+      // 情境 A：從左側詞彙抽屜拖曳至畫布特定位置
+      if (draggedDrawerWord) {
+        canvasTokens.splice(targetIndex, 0, {
+          uid: generateUid(),
+          text: draggedDrawerWord,
+          type: 'base'
+        });
+        draggedDrawerWord = null;
+        renderStudentWorkspace();
+        return;
+      }
+
+      // 情境 B：畫布內部磁貼重新排序
+      if (draggedTokenUid && draggedTokenUid !== targetUid) {
+        const fromIndex = canvasTokens.findIndex(t => t.uid === draggedTokenUid);
+        if (fromIndex !== -1) {
+          const [moved] = canvasTokens.splice(fromIndex, 1);
+          const newTargetIndex = canvasTokens.findIndex(t => t.uid === targetUid);
+          canvasTokens.splice(newTargetIndex, 0, moved);
+          draggedTokenUid = null;
+          renderStudentWorkspace();
+        }
+      }
+    }
+
+    function handleCanvasDrop(e) {
+      e.preventDefault();
+      document.getElementById('poem-canvas').classList.remove('drop-target-active');
+
+      if (draggedDrawerWord) {
+        addBaseWordToCanvas(draggedDrawerWord);
+        draggedDrawerWord = null;
+      } else if (draggedTokenUid) {
+        const fromIndex = canvasTokens.findIndex(t => t.uid === draggedTokenUid);
+        if (fromIndex !== -1) {
+          const [moved] = canvasTokens.splice(fromIndex, 1);
+          canvasTokens.push(moved);
+          draggedTokenUid = null;
+          renderStudentWorkspace();
+        }
+      }
+    }
+
+    /* ==========================================================================
+       6. 完成驗證、明信片預覽與匯出圖檔
+       ========================================================================== */
+    function completeAndPreviewPoem() {
+      const baseTokens = canvasTokens.filter(t => t.type === 'base');
+      const customTokens = canvasTokens.filter(t => t.type === 'custom');
+
+      if (baseTokens.length === 0 && customTokens.length === 0) {
+        showToast('請先在畫布上排列詞彙再完成詩作！', 'warning');
+        return;
+      }
+      if (customTokens.length < 1) {
+        showToast('請至少補充 1 個自訂詞彙（例如連接詞、標點或個人意象）！', 'warning');
+        return;
+      }
+      if (customTokens.length > 10) {
+        showToast('自訂詞彙不可超過 10 個，請調整後再試！', 'warning');
+        return;
+      }
+
+      // 組合詩行
+      const lines = [];
+      let currentLine = [];
+      canvasTokens.forEach(token => {
+        if (token.type === 'break') {
+          lines.push(currentLine);
+          currentLine = [];
+        } else {
+          currentLine.push(token);
+        }
+      });
+      if (currentLine.length > 0 || lines.length === 0) {
+        lines.push(currentLine);
+      }
+
+      const grp = getCurrentGroup();
+      const rawTitle = document.getElementById('poem-title-input').value.trim();
+      const rawAuthor = document.getElementById('student-name-input').value.trim();
+      const rawNote = document.getElementById('poem-note-input').value.trim();
+
+      const today = new Date();
+      const dateStr = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+
+      const poemRecord = {
+        id: 'poem_' + Date.now(),
+        title: rawTitle || '無題',
+        author: rawAuthor || '匿名詩人',
+        groupLabel: grp ? `${grp.code}・${grp.name}` : '自由創作',
+        note: rawNote,
+        date: dateStr,
+        lines: lines,
+        baseCount: baseTokens.length,
+        customCount: customTokens.length
+      };
+
+      // 存入本機作品集
+      savedPoems.unshift(poemRecord);
+      saveGallery();
+
+      openPostcardWithPoem(poemRecord);
+      showToast('詩作已完成並收錄至「課堂詩展」！', 'success');
+    }
+
+    function openPostcardWithPoem(poem) {
+      activePreviewPoem = poem;
+      document.getElementById('card-group-tag').textContent = poem.groupLabel;
+      document.getElementById('card-date').textContent = poem.date;
+      document.getElementById('card-poem-title').textContent = poem.title;
+      document.getElementById('card-poem-author').textContent = poem.author;
+      document.getElementById('card-stat-base').textContent = poem.baseCount;
+      document.getElementById('card-stat-custom').textContent = poem.customCount;
+
+      const bodyEl = document.getElementById('card-poem-body');
+      bodyEl.innerHTML = poem.lines.map(lineTokens => {
+        if (lineTokens.length === 0) {
+          return `<div class="h-4"></div>`; // 空行分節
+        }
+        const lineHtml = lineTokens.map(t => {
+          if (t.type === 'custom') {
+            return `<span class="border-b border-lotus/60 text-ink">${escapeHtml(t.text)}</span>`;
+          }
+          return `<span>${escapeHtml(t.text)}</span>`;
+        }).join(' ');
+        return `<p class="leading-relaxed">${lineHtml}</p>`;
+      }).join('');
+
+      const noteBox = document.getElementById('card-poem-note-box');
+      if (poem.note) {
+        document.getElementById('card-poem-note').textContent = poem.note;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('postcard-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePostcardModal() {
+      const modal = document.getElementById('postcard-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyPoemPlainText() {
+      if (!activePreviewPoem) return;
+      const bodyText = activePreviewPoem.lines
+        .map(line => line.map(t => t.text).join(''))
+        .join('\n');
+      const fullText = `《${activePreviewPoem.title}》\n文／${activePreviewPoem.author}（${activePreviewPoem.groupLabel}）\n\n${bodyText}${activePreviewPoem.note ? `\n\n——創作短註：${activePreviewPoem.note}` : ''}`;
+
+      const helper = document.getElementById('hidden-copy-helper');
+      helper.value = fullText;
+      helper.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製純文字詩作至剪貼簿！', 'success');
+      } catch (e) {
+        showToast('複製失敗，請手動選取文字複製', 'error');
+      }
+    }
+
+    // 使用 HTML5 Canvas 繪製高質感現代詩明信片 PNG 供學生下載
+    function downloadPoemImage() {
+      if (!activePreviewPoem) return;
+      const canvas = document.getElementById('export-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const width = 900;
+      const lineHeight = 46;
+      const poetryLines = activePreviewPoem.lines.map(l => l.map(t => t.text).join(' '));
+      const dynamicHeight = Math.max(680, 360 + poetryLines.length * lineHeight + (activePreviewPoem.note ? 100 : 0));
+
+      canvas.width = width;
+      canvas.height = dynamicHeight;
+
+      // 紙張米白底色
+      ctx.fillStyle = '#FAF8F5';
+      ctx.fillRect(0, 0, width, dynamicHeight);
+
+      // 內層卡片白底與細邊框
+      const pad = 48;
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(pad, pad, width - pad * 2, dynamicHeight - pad * 2);
+      ctx.strokeStyle = '#DFD8CC';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, width - pad * 2, dynamicHeight - pad * 2);
+
+      // 角落裝飾線
+      ctx.strokeStyle = '#7A918D';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(pad + 18, pad + 44);
+      ctx.lineTo(pad + 18, pad + 18);
+      ctx.lineTo(pad + 44, pad + 18);
+      ctx.stroke();
+
+      // 頂部組別與日期
+      ctx.fillStyle = '#6B665F';
+      ctx.font = '18px "Noto Sans TC", sans-serif';
+      ctx.fillText(activePreviewPoem.groupLabel, pad + 42, pad + 64);
+      const dateWidth = ctx.measureText(activePreviewPoem.date).width;
+      ctx.fillText(activePreviewPoem.date, width - pad - 42 - dateWidth, pad + 64);
+
+      // 分隔線
+      ctx.strokeStyle = '#E3DDD3';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad + 42, pad + 86);
+      ctx.lineTo(width - pad - 42, pad + 86);
+      ctx.stroke();
+
+      // 詩題
+      ctx.fillStyle = '#2C2C2C';
+      ctx.font = 'bold 38px "Noto Serif TC", serif';
+      ctx.fillText(activePreviewPoem.title, pad + 42, pad + 150);
+
+      // 作者
+      ctx.fillStyle = '#6B665F';
+      ctx.font = '20px "Noto Serif TC", serif';
+      ctx.fillText(`文／${activePreviewPoem.author}`, pad + 42, pad + 192);
+
+      // 詩句正文
+      ctx.fillStyle = '#2C2C2C';
+      ctx.font = '24px "Noto Serif TC", serif';
+      let cursorY = pad + 260;
+      poetryLines.forEach(line => {
+        if (line.trim() === '') {
+          cursorY += lineHeight * 0.65;
+        } else {
+          ctx.fillText(line, pad + 42, cursorY);
+          cursorY += lineHeight;
+        }
+      });
+
+      // 創作短註
+      if (activePreviewPoem.note) {
+        cursorY += 16;
+        ctx.fillStyle = '#6B665F';
+        ctx.font = '17px "Noto Serif TC", serif';
+        ctx.fillText(`創作短註：${activePreviewPoem.note}`, pad + 42, cursorY);
+      }
+
+      // 頁尾統計
+      const footerY = dynamicHeight - pad - 36;
+      ctx.strokeStyle = '#E3DDD3';
+      ctx.beginPath();
+      ctx.moveTo(pad + 42, footerY - 26);
+      ctx.lineTo(width - pad - 42, footerY - 26);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6B665F';
+      ctx.font = '15px "Noto Sans TC", sans-serif';
+      ctx.fillText(`原詞庫選詞：${activePreviewPoem.baseCount} 個 ｜ 自訂補充詞：${activePreviewPoem.customCount} 個`, pad + 42, footerY);
+
+      // 觸發下載
+      const link = document.createElement('a');
+      link.download = `${activePreviewPoem.title}_${activePreviewPoem.author}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('已下載現代詩明信片 PNG 圖檔！', 'success');
+    }
+
+    /* ==========================================================================
+       7. 教師後台管理邏輯
+       ========================================================================== */
+    function renderTeacherGroups() {
+      const container = document.getElementById('teacher-groups-list');
+      container.innerHTML = appConfig.groups.map(g => `
+        <div class="p-4 rounded-xl bg-paper border border-borderWarm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-sans font-semibold px-2 py-0.5 rounded bg-sage text-white">${escapeHtml(g.code)}</span>
+              <span class="font-bold text-ink">${escapeHtml(g.name)}</span>
+              <span class="text-xs font-sans text-inkMuted">（${g.words.length} 個詞彙）</span>
+            </div>
+            <p class="text-xs text-inkMuted line-clamp-1">${escapeHtml(g.guide || '無導引說明')}</p>
+            <div class="flex flex-wrap gap-1 pt-1">
+              ${g.words.slice(0, 8).map(w => `<span class="text-[11px] px-2 py-0.5 rounded bg-white border border-borderWarm text-ink/80">${escapeHtml(w)}</span>`).join('')}
+              ${g.words.length > 8 ? `<span class="text-[11px] text-inkMuted px-1">⋯等 ${g.words.length} 詞</span>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 font-sans">
+            <button onclick="editGroup('${g.id}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-sageLight text-sageDark border border-borderWarm text-xs font-medium transition">
+              編輯
+            </button>
+            <button onclick="deleteGroup('${g.id}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-lotusLight text-lotusDark border border-borderWarm text-xs font-medium transition">
+              刪除
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // 同步更新右側學生指派組別的下拉選單
+      const assignSelect = document.getElementById('assign-group-select');
+      assignSelect.innerHTML = appConfig.groups.map(g =>
+        `<option value="${escapeHtml(g.id)}">${escapeHtml(g.code)}：${escapeHtml(g.name)}</option>`
+      ).join('');
+    }
+
+    function prepareNewGroupForm() {
+      document.getElementById('group-editor-heading').textContent = '新增詞彙庫組別';
+      document.getElementById('cancel-edit-group-btn').classList.add('hidden');
+      document.getElementById('edit-group-id').value = '';
+      document.getElementById('edit-group-code').value = `組別 ${String.fromCharCode(65 + appConfig.groups.length)}`;
+      document.getElementById('edit-group-name').value = '';
+      document.getElementById('edit-group-guide').value = '';
+      document.getElementById('edit-group-words').value = '';
+    }
+
+    function editGroup(groupId) {
+      const grp = appConfig.groups.find(g => g.id === groupId);
+      if (!grp) return;
+
+      document.getElementById('group-editor-heading').textContent = `編輯詞彙庫：${grp.code} ${grp.name}`;
+      document.getElementById('cancel-edit-group-btn').classList.remove('hidden');
+      document.getElementById('edit-group-id').value = grp.id;
+      document.getElementById('edit-group-code').value = grp.code;
+      document.getElementById('edit-group-name').value = grp.name;
+      document.getElementById('edit-group-guide').value = grp.guide;
+      document.getElementById('edit-group-words').value = grp.words.join('、');
+      document.getElementById('group-editor-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function saveGroupForm() {
+      const id = document.getElementById('edit-group-id').value;
+      const code = document.getElementById('edit-group-code').value.trim();
+      const name = document.getElementById('edit-group-name').value.trim();
+      const guide = document.getElementById('edit-group-guide').value.trim();
+      const rawWords = document.getElementById('edit-group-words').value;
+
+      if (!code || !name) {
+        showToast('請填寫組別代碼與主題名稱！', 'warning');
+        return;
+      }
+
+      // 支援頓號、全半形逗號、換行、空格拆解詞彙
+      const words = rawWords
+        .split(/[、,，\n\r\s]+/)
+        .map(w => w.trim())
+        .filter(w => w.length > 0);
+
+      if (words.length === 0) {
+        showToast('請至少輸入 1 個詞彙！', 'warning');
+        return;
+      }
+
+      if (id) {
+        const idx = appConfig.groups.findIndex(g => g.id === id);
+        if (idx !== -1) {
+          appConfig.groups[idx] = { id, code, name, guide, words };
+          showToast(`已更新「${code}：${name}」（共 ${words.length} 詞）`, 'success');
+        }
+      } else {
+        const newGroup = {
+          id: 'grp_' + Date.now(),
+          code,
+          name,
+          guide,
+          words
+        };
+        appConfig.groups.push(newGroup);
+        showToast(`已新增「${code}：${name}」（共 ${words.length} 詞）`, 'success');
+      }
+
+      saveConfig();
+      renderTeacherGroups();
+      syncStudentGroupDropdown();
+      prepareNewGroupForm();
+    }
+
+    function deleteGroup(groupId) {
+      if (appConfig.groups.length <= 1) {
+        showToast('系統至少需保留 1 個詞彙庫組別！', 'warning');
+        return;
+      }
+      appConfig.groups = appConfig.groups.filter(g => g.id !== groupId);
+      appConfig.roster = appConfig.roster.filter(r => r.groupId !== groupId);
+      saveConfig();
+      renderTeacherGroups();
+      renderTeacherRoster();
+      syncStudentGroupDropdown();
+      showToast('已刪除該詞彙庫組別', 'info');
+    }
+
+    function addStudentAssignment(e) {
+      e.preventDefault();
+      const rawNames = document.getElementById('assign-student-names').value;
+      const groupId = document.getElementById('assign-group-select').value;
+
+      const names = rawNames
+        .split(/[、,，\n\r]+/)
+        .map(n => n.trim())
+        .filter(n => n.length > 0);
+
+      if (names.length === 0) {
+        showToast('請輸入學生姓名或學號！', 'warning');
+        return;
+      }
+
+      names.forEach(name => {
+        const existingIdx = appConfig.roster.findIndex(r => r.name.toLowerCase() === name.toLowerCase());
+        if (existingIdx !== -1) {
+          appConfig.roster[existingIdx].groupId = groupId;
+        } else {
+          appConfig.roster.push({
+            id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            name,
+            groupId
+          });
+        }
+      });
+
+      document.getElementById('assign-student-names').value = '';
+      saveConfig();
+      renderTeacherRoster();
+      showToast(`已完成 ${names.length} 位學生的組別配對！`, 'success');
+    }
+
+    function renderTeacherRoster() {
+      const container = document.getElementById('teacher-roster-list');
+      document.getElementById('student-roster-count').textContent = appConfig.roster.length;
+
+      if (appConfig.roster.length === 0) {
+        container.innerHTML = `<p class="text-xs font-sans text-inkMuted text-center py-6 bg-paper rounded-xl border border-borderWarm">尚未建立學生名單（學生亦可直接在創作室手動選擇組別）</p>`;
+        return;
+      }
+
+      container.innerHTML = appConfig.roster.map(st => {
+        const grp = appConfig.groups.find(g => g.id === st.groupId);
+        const grpBadge = grp ? `${grp.code}・${grp.name}` : '未指定組別';
+        return `
+          <div class="px-3.5 py-2.5 rounded-xl bg-paper border border-borderWarm flex items-center justify-between gap-2 text-sm">
+            <div class="flex items-center gap-2.5">
+              <span class="font-medium text-ink">${escapeHtml(st.name)}</span>
+              <span class="text-xs font-sans px-2 py-0.5 rounded-full bg-sageLight text-sageDark">${escapeHtml(grpBadge)}</span>
+            </div>
+            <button onclick="removeStudentFromRoster('${st.id}')" class="text-xs font-sans text-inkMuted hover:text-red-700 px-1.5">移除</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function removeStudentFromRoster(id) {
+      appConfig.roster = appConfig.roster.filter(r => r.id !== id);
+      saveConfig();
+      renderTeacherRoster();
+    }
+
+    function clearStudentRoster() {
+      appConfig.roster = [];
+      saveConfig();
+      renderTeacherRoster();
+      showToast('已清空學生名單', 'info');
+    }
+
+    function resetToDefaultPresets() {
+      appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      saveConfig();
+      renderTeacherGroups();
+      renderTeacherRoster();
+      syncStudentGroupDropdown();
+      prepareNewGroupForm();
+      showToast('已還原內建 3 組現代詩範例詞彙庫！', 'success');
+    }
+
+    /* ==========================================================================
+       8. 課堂分享碼（UTF-8 Safe Base64 編碼 / 解碼）
+       ========================================================================== */
+    function encodeSharePayload(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binStr = '';
+      bytes.forEach(b => { binStr += String.fromCharCode(b); });
+      return btoa(binStr);
+    }
+
+    function decodeSharePayload(base64Str) {
+      const binStr = atob(base64Str.trim());
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      const jsonStr = new TextDecoder().decode(bytes);
+      return JSON.parse(jsonStr);
+    }
+
+    function generateShareCode() {
+      shareModalMode = 'export';
+      document.getElementById('share-modal-title').textContent = '📤 課堂設定分享碼';
+      document.getElementById('share-modal-desc').textContent = '請複製下方分享碼並透過投影幕、班級群組或數位平台傳送給學生，學生匯入後即可同步本次課程的所有詞彙包與分組。';
+      const textarea = document.getElementById('share-code-textarea');
+      textarea.value = encodeSharePayload(appConfig);
+      textarea.readOnly = true;
+      document.getElementById('share-modal-action-btn').textContent = '一鍵複製分享碼';
+
+      const modal = document.getElementById('share-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openImportModal() {
+      shareModalMode = 'import';
+      document.getElementById('share-modal-title').textContent = '📥 載入課堂分享碼';
+      document.getElementById('share-modal-desc').textContent = '請貼上老師提供的課堂設定分享碼（支援 Base64 分享碼或原始 JSON 字串）：';
+      const textarea = document.getElementById('share-code-textarea');
+      textarea.value = '';
+      textarea.readOnly = false;
+      document.getElementById('share-modal-action-btn').textContent = '確認匯入詞彙包';
+
+      const modal = document.getElementById('share-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById('share-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleShareModalAction() {
+      const textarea = document.getElementById('share-code-textarea');
+      if (shareModalMode === 'export') {
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製課堂分享碼！可立即傳送給學生', 'success');
+        } catch (e) {
+          showToast('請手動全選複製文字框內容', 'warning');
+        }
+      } else {
+        const raw = textarea.value.trim();
+        if (!raw) {
+          showToast('請先貼上分享碼內容！', 'warning');
+          return;
+        }
+        try {
+          let parsed = null;
+          if (raw.startsWith('{')) {
+            parsed = JSON.parse(raw);
+          } else {
+            parsed = decodeSharePayload(raw);
+          }
+
+          if (!parsed || !Array.isArray(parsed.groups) || parsed.groups.length === 0) {
+            throw new Error('格式不符');
+          }
+
+          appConfig = {
+            groups: parsed.groups,
+            roster: Array.isArray(parsed.roster) ? parsed.roster : []
+          };
+          saveConfig();
+          currentGroupId = appConfig.groups[0].id;
+          canvasTokens = [];
+          syncStudentGroupDropdown();
+          renderStudentWorkspace();
+          renderTeacherGroups();
+          renderTeacherRoster();
+          closeShareModal();
+          showToast(`成功匯入 ${appConfig.groups.length} 組課堂詞彙包！`, 'success');
+        } catch (err) {
+          showToast('分享碼格式無效，請確認是否完整複製！', 'error');
+        }
+      }
+    }
+
+    /* ==========================================================================
+       9. 課堂詩展（作品集渲染）
+       ========================================================================== */
+    function updateGalleryBadge() {
+      document.getElementById('gallery-count-badge').textContent = savedPoems.length;
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      if (savedPoems.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-borderWarm p-12 text-center text-inkMuted">
+            <p class="text-lg mb-2">目前尚未收錄任何詩作</p>
+            <p class="text-xs font-sans">在「學生創作室」完成拼詩並點擊預覽後，作品將自動展示於此處。</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = savedPoems.map((poem, idx) => {
+        const previewLines = poem.lines.slice(0, 5).map(l =>
+          l.length === 0 ? '<br/>' : `<p class="truncate">${escapeHtml(l.map(t => t.text).join(' '))}</p>`
+        ).join('');
+
+        return `
+          <div class="bg-[#FFFDF9] rounded-2xl border border-borderWarm shadow-paper p-6 flex flex-col justify-between hover:border-sage transition">
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-sans text-inkMuted mb-3">
+                <span class="px-2 py-0.5 rounded-full bg-sageLight text-sageDark">${escapeHtml(poem.groupLabel)}</span>
+                <span>${escapeHtml(poem.date)}</span>
+              </div>
+              <h3 class="text-xl font-bold text-ink mb-1">${escapeHtml(poem.title)}</h3>
+              <p class="text-xs text-inkMuted mb-4">文／${escapeHtml(poem.author)}</p>
+              <div class="text-sm text-ink/90 space-y-1.5 border-l-2 border-borderWarm pl-3.5 py-1 mb-5 min-h-[96px]">
+                ${previewLines}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-borderWarm flex items-center justify-between text-xs font-sans">
+              <span class="text-inkMuted">原詞 ${poem.baseCount} ・自訂 ${poem.customCount}</span>
+              <div class="flex items-center gap-2">
+                <button onclick="openGalleryItem(${idx})" class="px-3 py-1.5 rounded-lg bg-sageLight hover:bg-sage text-sageDark hover:text-white font-medium transition">
+                  檢視明信片
+                </button>
+                <button onclick="deleteGalleryItem(${idx})" class="text-inkMuted hover:text-red-700 px-1.5" title="刪除作品">
+                  ✕
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openGalleryItem(index) {
+      const poem = savedPoems[index];
+      if (poem) openPostcardWithPoem(poem);
+    }
+
+    function deleteGalleryItem(index) {
+      savedPoems.splice(index, 1);
+      saveGallery();
+      renderGallery();
+      showToast('已從課堂詩展移除該作品', 'info');
+    }
+
+    /* ==========================================================================
+       10. 啟動初始化
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQuickConnectors();
+      syncStudentGroupDropdown();
+      renderStudentWorkspace();
+      prepareNewGroupForm();
+      updateGalleryBadge();
+    });
+  </script>
+</body>
+</html>
